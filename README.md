@@ -23,7 +23,7 @@ The model and keys are in `backend/schema.sql`, the workload indexes in `backend
 
 ### Connection to the Git host
 
-[`backend/engine.py`](backend/engine.py) calls the Rust host's private `/_readyz` endpoint. The signed-in console API exposes that result at `GET /api/engine/status`. On prajnode, [the Compose override](deploy/compose.engine-link.yml) points the check at the separate engine container. The check verifies storage readiness. It does not apply grants to Git traffic.
+[`backend/engine.py`](backend/engine.py) calls the Rust host's private `/_readyz` endpoint. The signed-in console API exposes that result at `GET /api/engine/status`. The adapter was tested locally against the Rust handler's HTTP response contract. The optional [Compose override](deploy/compose.engine-link.yml) points the check at a separate engine container. The live course deployment runs the console and PostgreSQL. The adapter checks readiness only.
 
 [`deploy/compose.engine.yml`](deploy/compose.engine.yml) describes a separate single-node engine deployment with dedicated object-store and cache volumes. The two image tags are built from the upstream Rust and MinIO source recipes. Set the two storage credentials in a VM-only env file and create the internal `walgit_engine_link` Docker network before starting this stack. The Git listener binds only to loopback inside its container. The console can reach only the engine's health listener over the shared network.
 
