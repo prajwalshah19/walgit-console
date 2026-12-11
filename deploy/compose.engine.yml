@@ -1,0 +1,73 @@
+name: walgit-engine
+
+x-storage-env: &storage-env
+  TESTING_S3_ENDPOINT: http://object-store:9000
+  TESTING_S3_BUCKET: walgit
+  TESTING_LOG_PREFIX: prajnode-demo
+  AWS_ACCESS_KEY_ID: ${WALGIT_S3_USER:?Set WALGIT_S3_USER}
+  AWS_SECRET_ACCESS_KEY: ${WALGIT_S3_PASSWORD:?Set WALGIT_S3_PASSWORD}
+
+services:
+  object-store:
+    image: walgit-storage:2025-04-22
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    environment:
+      MINIO_ROOT_USER: ${WALGIT_S3_USER:?Set WALGIT_S3_USER}
+      MINIO_ROOT_PASSWORD: ${WALGIT_S3_PASSWORD:?Set WALGIT_S3_PASSWORD}
+    volumes:
+      - objects:/data
+    networks: [storage]
+
+  bucket-init:
+    image: walgit-engine:940b897
+    environment: *storage-env
+    depends_on:
+      - object-store
+    networks: [storage]
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        request() {
+          printf 'user = "%s:%s"\n' "$$AWS_ACCESS_KEY_ID" "$$AWS_SECRET_ACCESS_KEY" |
+            curl --config - --aws-sigv4 aws:amz:us-east-1:s3 --fail --silent \
+              --max-time 3 --output /dev/null "$$@" "$$TESTING_S3_ENDPOINT/$$TESTING_S3_BUCKET"
+        }
+        for attempt in $$(seq 1 30); do
+          if request --head || request --request PUT; then exit 0; fi
+          sleep 2
+        done
+        exit 1
+
+  walgit-git-host:
+    image: walgit-engine:940b897
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 1.5
+    depends_on:
+      bucket-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *storage-env
+      GIT_HOST_LISTEN: 0.0.0.0:8080
+      GIT_HOST_HEALTH_LISTEN: 0.0.0.0:8081
+      GIT_HOST_ALLOW_PRIVATE_NETWORK: "1"
+    volumes:
+      - cache:/var/lib/git-cache
+    networks: [storage, engine_link]
+    healthcheck:
+      test: [CMD, curl, -fsS, --max-time, "2", http://127.0.0.1:8081/_readyz]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+networks:
+  storage:
+    internal: true
+  engine_link:
+    name: walgit_engine_link
+    external: true
+volumes:
+  cache:
+  objects:

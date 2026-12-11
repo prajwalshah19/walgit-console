@@ -1,0 +1,10 @@
+services:
+  walgit:
+    environment:
+      WALGIT_ENGINE_HEALTH_URL: http://walgit-git-host:8081
+    networks:
+      engine_link: {}
+networks:
+  engine_link:
+    name: walgit_engine_link
+    external: true

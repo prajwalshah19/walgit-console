@@ -11,6 +11,7 @@ from psycopg.errors import UniqueViolation, ForeignKeyViolation
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from db import ROOT, connect, password_hash
+from engine import readiness
 
 app = FastAPI(title="Walgit access console")
 public_host = os.getenv("WALGIT_PUBLIC_HOST")
@@ -62,6 +63,13 @@ def health():
     with connect() as db:
         db.execute("SELECT 1 FROM roles LIMIT 1")
     return {"status":"healthy"}
+
+
+@app.get("/api/engine/status")
+def engine_status(request: Request):
+    with connect() as db:
+        current_user(db, request)
+    return readiness()
 
 
 @app.post("/api/login")

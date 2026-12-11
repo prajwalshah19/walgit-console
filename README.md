@@ -1,6 +1,8 @@
-# Walgit access console · CS348
+# Walgit Console · CS348
 
 React and TypeScript provide the console. FastAPI serves HTTP and PostgreSQL stores the catalog, grants, sessions and audit events.
+
+The Rust Git host and its WAL and object storage implementation live in the separate [Walgit engine repository](https://github.com/prajwalshah19/new-github). That repository is private. This public project contains the console and its SQL policy. Console grants govern the catalog and access report. Enforcing them on Git clone, fetch, and push requires a separate authorization integration.
 
 ## Run locally
 
@@ -18,6 +20,12 @@ Open http://127.0.0.1:8348. Local setup requires PostgreSQL 17 tools and Bun. Th
 `deploy/compose.yml` runs Walgit and PostgreSQL 17 on prajnode with a persistent database volume and private database network. Caddy uses `deploy/Caddyfile.walgit` to route HTTPS. Provide distinct generated passwords in `deploy/secrets/db-password` and `deploy/secrets/demo-password` before starting. Restrict the parent directory to the deploy user and allow the container users to read the mounted files.
 
 The model and keys are in `backend/schema.sql`, the workload indexes in `backend/indexes.sql`, the report in `backend/review.sql`, and the Stage 3 database evidence queries in `deploy/stage3-evidence.sql`.
+
+### Connection to the Git host
+
+[`backend/engine.py`](backend/engine.py) calls the Rust host's private `/_readyz` endpoint. The signed-in console API exposes that result at `GET /api/engine/status`. On prajnode, [the Compose override](deploy/compose.engine-link.yml) points the check at the separate engine container. The check verifies storage readiness. It does not apply grants to Git traffic.
+
+[`deploy/compose.engine.yml`](deploy/compose.engine.yml) describes a separate single-node engine deployment with its own empty object store and cache volumes. The two image tags are built from the upstream Rust and MinIO source recipes. Set the two storage credentials in a VM-only env file and create the internal `walgit_engine_link` Docker network before starting this stack. The engine and object store have no published ports.
 
 ## AI Usage
 
