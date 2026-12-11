@@ -1,0 +1,54 @@
+name: walgit
+services:
+  walgit:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      WALGIT_PUBLIC_HOST: walgit.prajwalshah.me
+      WALGIT_DB_HOST: postgres
+      WALGIT_DB_PASSWORD_FILE: /run/secrets/db-password
+      WALGIT_DEMO_PASSWORD_FILE: /run/secrets/demo-password
+    secrets:
+      - db-password
+      - demo-password
+    networks:
+      - proxy_net
+      - database
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8348/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: walgit
+      POSTGRES_DB: walgit
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+    secrets:
+      - db-password
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks:
+      - database
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, walgit, -d, walgit]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+secrets:
+  db-password:
+    file: ./secrets/db-password
+  demo-password:
+    file: ./secrets/demo-password
+networks:
+  proxy_net:
+    external: true
+  database:
+    internal: true
+volumes:
+  postgres:

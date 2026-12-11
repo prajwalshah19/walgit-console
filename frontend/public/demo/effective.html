@@ -1,0 +1,21 @@
+<!doctype html><html><meta charset="utf-8"><title>Resolve effective access · Walgit source</title>
+<style>body{margin:0;background:#141512;color:#eee;font:16px/1.5 -apple-system,sans-serif}
+nav{padding:14px 32px;border-bottom:1px solid #45463e;display:flex;gap:14px;flex-wrap:wrap}
+a{color:#bbb;font-size:12px;text-decoration:none}a:hover{color:white}main{padding:25px 40px}
+h1{font-size:30px;letter-spacing:-1px;margin:0}p,small{color:#aaa}
+pre{font:15px/1.45 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style><nav><a href="/">Console</a><a href="schema.html">Database design</a> <a href="identity.html">Users, organizations and sessions</a> <a href="create.html">Insert a direct grant</a> <a href="update.html">Update a direct grant</a> <a href="delete.html">Delete a direct grant</a> <a href="options.html">Database-backed selectors</a> <a href="effective.html">Resolve effective access</a> <a href="report.html">Filter and summarize</a> <a href="authorize.html">Enforce organization permissions</a> <a href="ai.html">AI Usage</a></nav><main><h1>Resolve effective access</h1><p>Select the highest role for each repository and member.</p><small>backend/schema.sql</small><pre> 57  CREATE VIEW effective_access AS
+ 58  SELECT DISTINCT ON (r.id,m.user_id)
+ 59      r.org_id, r.id AS repo_id, r.slug, m.user_id, u.name, u.email,
+ 60      role.code AS role, role.label, policy.source
+ 61  FROM repositories r
+ 62  JOIN memberships m ON m.org_id=r.org_id
+ 63  JOIN users u ON u.id=m.user_id
+ 64  LEFT JOIN grants g ON (g.repo_id,g.user_id)=(r.id,m.user_id)
+ 65  CROSS JOIN LATERAL (VALUES
+ 66      (CASE WHEN m.owner THEN &#x27;admin&#x27; END, &#x27;Organization owner&#x27;, 1),
+ 67      (CASE WHEN r.internal THEN &#x27;reader&#x27; END, &#x27;Internal repository&#x27;, 2),
+ 68      (g.role, &#x27;Direct grant&#x27;, 3)
+ 69  ) AS policy(code,source,priority)
+ 70  JOIN roles role ON role.code=policy.code
+ 71  ORDER BY r.id,m.user_id,role.rank DESC,policy.priority;</pre></main></html>

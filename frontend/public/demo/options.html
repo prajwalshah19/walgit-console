@@ -1,0 +1,20 @@
+<!doctype html><html><meta charset="utf-8"><title>Database-backed selectors · Walgit source</title>
+<style>body{margin:0;background:#141512;color:#eee;font:16px/1.5 -apple-system,sans-serif}
+nav{padding:14px 32px;border-bottom:1px solid #45463e;display:flex;gap:14px;flex-wrap:wrap}
+a{color:#bbb;font-size:12px;text-decoration:none}a:hover{color:white}main{padding:25px 40px}
+h1{font-size:30px;letter-spacing:-1px;margin:0}p,small{color:#aaa}
+pre{font:15px/1.45 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style><nav><a href="/">Console</a><a href="schema.html">Database design</a> <a href="identity.html">Users, organizations and sessions</a> <a href="create.html">Insert a direct grant</a> <a href="update.html">Update a direct grant</a> <a href="delete.html">Delete a direct grant</a> <a href="options.html">Database-backed selectors</a> <a href="effective.html">Resolve effective access</a> <a href="report.html">Filter and summarize</a> <a href="authorize.html">Enforce organization permissions</a> <a href="ai.html">AI Usage</a></nav><main><h1>Database-backed selectors</h1><p>Repositories, members and roles are queried from PostgreSQL.</p><small>backend/main.py</small><pre>108  def options(org: int, request: Request):
+109      with scope(request,org) as (db, uid, owner):
+110          repos = db.execute(&quot;&quot;&quot;SELECT id,slug,description,internal,version FROM repositories r WHERE org_id=%s
+111              AND (%s OR EXISTS (SELECT 1 FROM effective_access e WHERE e.repo_id=r.id AND e.user_id=%s))
+112              ORDER BY slug&quot;&quot;&quot;,(org,owner,uid)).fetchall()
+113          members = db.execute(&quot;&quot;&quot;SELECT u.id,u.name,u.email,m.owner FROM memberships m JOIN users u ON u.id=m.user_id
+114              WHERE org_id=%s AND (%s OR u.id=%s) ORDER BY name&quot;&quot;&quot;,(org,owner,uid)).fetchall()
+115          roles = db.execute(&quot;SELECT code,label FROM roles ORDER BY rank&quot;).fetchall()
+116          grants = db.execute(&quot;&quot;&quot;SELECT g.*,r.slug,u.name FROM grants g JOIN repositories r ON r.id=g.repo_id
+117              JOIN users u ON u.id=g.user_id WHERE g.org_id=%s AND (%s OR u.id=%s) ORDER BY r.slug,u.name&quot;&quot;&quot;,
+118              (org,owner,uid)).fetchall()
+119          return dict(repos=repos,members=members,roles=roles,grants=grants)
+120  
+121  </pre></main></html>

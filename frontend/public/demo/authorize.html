@@ -1,0 +1,19 @@
+<!doctype html><html><meta charset="utf-8"><title>Enforce organization permissions · Walgit source</title>
+<style>body{margin:0;background:#141512;color:#eee;font:16px/1.5 -apple-system,sans-serif}
+nav{padding:14px 32px;border-bottom:1px solid #45463e;display:flex;gap:14px;flex-wrap:wrap}
+a{color:#bbb;font-size:12px;text-decoration:none}a:hover{color:white}main{padding:25px 40px}
+h1{font-size:30px;letter-spacing:-1px;margin:0}p,small{color:#aaa}
+pre{font:15px/1.45 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style><nav><a href="/">Console</a><a href="schema.html">Database design</a> <a href="identity.html">Users, organizations and sessions</a> <a href="create.html">Insert a direct grant</a> <a href="update.html">Update a direct grant</a> <a href="delete.html">Delete a direct grant</a> <a href="options.html">Database-backed selectors</a> <a href="effective.html">Resolve effective access</a> <a href="report.html">Filter and summarize</a> <a href="authorize.html">Enforce organization permissions</a> <a href="ai.html">AI Usage</a></nav><main><h1>Enforce organization permissions</h1><p>Every mutation checks the authenticated session and owner membership.</p><small>backend/main.py</small><pre> 94  @contextmanager
+ 95  def scope(request, org, *, write=False):
+ 96      with connect() as db:
+ 97          user = current_user(db,request)
+ 98          member = db.execute(&quot;SELECT owner FROM memberships WHERE org_id=%s AND user_id=%s&quot;,
+ 99                              (org,user[&quot;id&quot;])).fetchone()
+100          if not member:
+101              raise HTTPException(404,&quot;Organization unavailable.&quot;)
+102          if write and not member[&quot;owner&quot;]:
+103              raise HTTPException(403,&quot;Organization owner access required.&quot;)
+104          yield db,user[&quot;id&quot;],member[&quot;owner&quot;]
+105  
+106  </pre></main></html>

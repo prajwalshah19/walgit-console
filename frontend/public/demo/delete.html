@@ -1,0 +1,15 @@
+<!doctype html><html><meta charset="utf-8"><title>Delete a direct grant · Walgit source</title>
+<style>body{margin:0;background:#141512;color:#eee;font:16px/1.5 -apple-system,sans-serif}
+nav{padding:14px 32px;border-bottom:1px solid #45463e;display:flex;gap:14px;flex-wrap:wrap}
+a{color:#bbb;font-size:12px;text-decoration:none}a:hover{color:white}main{padding:25px 40px}
+h1{font-size:30px;letter-spacing:-1px;margin:0}p,small{color:#aaa}
+pre{font:15px/1.45 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style><nav><a href="/">Console</a><a href="schema.html">Database design</a> <a href="identity.html">Users, organizations and sessions</a> <a href="create.html">Insert a direct grant</a> <a href="update.html">Update a direct grant</a> <a href="delete.html">Delete a direct grant</a> <a href="options.html">Database-backed selectors</a> <a href="effective.html">Resolve effective access</a> <a href="report.html">Filter and summarize</a> <a href="authorize.html">Enforce organization permissions</a> <a href="ai.html">AI Usage</a></nav><main><h1>Delete a direct grant</h1><p>DELETE removes the stored grant. Inherited access is evaluated separately.</p><small>backend/main.py</small><pre>202  @app.delete(&quot;/api/org/{org}/grants/{repo}/{member}&quot;)
+203  def revoke(org: int, repo: int, member: int, version: int, request: Request):
+204      with scope(request,org,write=True) as (db,uid,_):
+205          row = changed(db.execute(&quot;&quot;&quot;DELETE FROM grants WHERE org_id=%s AND repo_id=%s AND user_id=%s AND version=%s
+206              RETURNING role&quot;&quot;&quot;,(org,repo,member,version)).fetchone())
+207          record(db,org,uid,&quot;Revoked &quot;+row[&quot;role&quot;],f&quot;repo {repo} / user {member}&quot;)
+208          return row
+209  
+210  </pre></main></html>

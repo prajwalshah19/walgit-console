@@ -1,0 +1,16 @@
+<!doctype html><html><meta charset="utf-8"><title>Update a direct grant · Walgit source</title>
+<style>body{margin:0;background:#141512;color:#eee;font:16px/1.5 -apple-system,sans-serif}
+nav{padding:14px 32px;border-bottom:1px solid #45463e;display:flex;gap:14px;flex-wrap:wrap}
+a{color:#bbb;font-size:12px;text-decoration:none}a:hover{color:white}main{padding:25px 40px}
+h1{font-size:30px;letter-spacing:-1px;margin:0}p,small{color:#aaa}
+pre{font:15px/1.45 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style><nav><a href="/">Console</a><a href="schema.html">Database design</a> <a href="identity.html">Users, organizations and sessions</a> <a href="create.html">Insert a direct grant</a> <a href="update.html">Update a direct grant</a> <a href="delete.html">Delete a direct grant</a> <a href="options.html">Database-backed selectors</a> <a href="effective.html">Resolve effective access</a> <a href="report.html">Filter and summarize</a> <a href="authorize.html">Enforce organization permissions</a> <a href="ai.html">AI Usage</a></nav><main><h1>Update a direct grant</h1><p>A version check rejects stale edits.</p><small>backend/main.py</small><pre>192  @app.patch(&quot;/api/org/{org}/grants/{repo}/{member}&quot;)
+193  def edit_grant(org: int, repo: int, member: int, version: int, body: ChangeRole, request: Request):
+194      with scope(request,org,write=True) as (db,uid,_):
+195          row = changed(db.execute(&quot;&quot;&quot;UPDATE grants SET role=%s,version=version+1
+196              WHERE org_id=%s AND repo_id=%s AND user_id=%s AND version=%s RETURNING role&quot;&quot;&quot;,
+197              (body.role,org,repo,member,version)).fetchone())
+198          record(db,org,uid,&quot;Changed role to &quot;+body.role,f&quot;repo {repo} / user {member}&quot;)
+199          return row
+200  
+201  </pre></main></html>

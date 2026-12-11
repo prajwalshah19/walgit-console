@@ -1,0 +1,8 @@
+.walgit/
+backend/.venv/
+**/__pycache__/
+frontend/node_modules/
+frontend/dist/
+.venv-stage2-media/
+.cache-stage2-media/
+/deploy/secrets/

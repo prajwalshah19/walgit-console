@@ -1,0 +1,5 @@
+walgit.prajwalshah.me {
+    tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
+    encode zstd gzip
+    reverse_proxy walgit:8348
+}
