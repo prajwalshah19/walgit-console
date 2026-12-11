@@ -50,7 +50,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *storage-env
-      GIT_HOST_LISTEN: 0.0.0.0:8080
+      GIT_HOST_LISTEN: 127.0.0.1:8080
       GIT_HOST_HEALTH_LISTEN: 0.0.0.0:8081
       GIT_HOST_ALLOW_PRIVATE_NETWORK: "1"
     volumes:

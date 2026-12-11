@@ -25,7 +25,7 @@ The model and keys are in `backend/schema.sql`, the workload indexes in `backend
 
 [`backend/engine.py`](backend/engine.py) calls the Rust host's private `/_readyz` endpoint. The signed-in console API exposes that result at `GET /api/engine/status`. On prajnode, [the Compose override](deploy/compose.engine-link.yml) points the check at the separate engine container. The check verifies storage readiness. It does not apply grants to Git traffic.
 
-[`deploy/compose.engine.yml`](deploy/compose.engine.yml) describes a separate single-node engine deployment with its own empty object store and cache volumes. The two image tags are built from the upstream Rust and MinIO source recipes. Set the two storage credentials in a VM-only env file and create the internal `walgit_engine_link` Docker network before starting this stack. The engine and object store have no published ports.
+[`deploy/compose.engine.yml`](deploy/compose.engine.yml) describes a separate single-node engine deployment with dedicated object-store and cache volumes. The two image tags are built from the upstream Rust and MinIO source recipes. Set the two storage credentials in a VM-only env file and create the internal `walgit_engine_link` Docker network before starting this stack. The Git listener binds only to loopback inside its container. The console can reach only the engine's health listener over the shared network.
 
 ## AI Usage
 
